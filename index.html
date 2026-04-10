@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate Generator - Offline Bulk Certificate Creator</title>
+    <meta name="description" content="Generate hundreds of certificates offline in seconds. Upload participant data, design templates, and export bulk certificates.">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <svg class="w-8 h-8 text-blue-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <h1 class="text-xl font-bold text-gray-900">Certificate Generator</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span id="offlineIndicator" class="hidden text-sm text-red-600 flex items-center">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                        </svg>
+                        Offline Mode
+                    </span>
+                    <button id="saveProgress" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                        Save Progress
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Progress Steps -->
+        <div class="mb-8">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                    <div class="step-indicator active" data-step="1">
+                        <div class="step-circle">1</div>
+                        <span class="step-label">Upload Data</span>
+                    </div>
+                    <div class="step-line"></div>
+                    <div class="step-indicator" data-step="2">
+                        <div class="step-circle">2</div>
+                        <span class="step-label">Design Template</span>
+                    </div>
+                    <div class="step-line"></div>
+                    <div class="step-indicator" data-step="3">
+                        <div class="step-circle">3</div>
+                        <span class="step-label">Map Fields</span>
+                    </div>
+                    <div class="step-line"></div>
+                    <div class="step-indicator" data-step="4">
+                        <div class="step-circle">4</div>
+                        <span class="step-label">Generate & Export</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 1: Data Upload -->
+        <section id="step1" class="step-content">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Upload Participant Data</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Upload Area -->
+                    <div>
+                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-500 transition-colors">
+                            <svg class="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                            </svg>
+                            <p class="text-lg font-medium text-gray-900 mb-2">Drop your files here</p>
+                            <p class="text-sm text-gray-500 mb-4">CSV or Excel files supported</p>
+                            <input type="file" id="dataFileInput" accept=".csv,.xlsx,.xls" class="hidden">
+                            <button id="uploadDataBtn" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                                Choose Files
+                            </button>
+                        </div>
+                        
+                        <!-- Sample Data Template -->
+                        <div class="mt-6 p-4 bg-blue-50 rounded-lg">
+                            <h3 class="font-semibold text-blue-900 mb-2">Sample CSV Format:</h3>
+                            <pre class="text-sm text-blue-800 bg-white p-3 rounded border border-blue-200">Name,Email,Event,Date
+John Doe,john@example.com,Web Dev Workshop,2024-01-15
+Jane Smith,jane@example.com,React Summit,2024-01-20</pre>
+                            <button id="downloadSample" class="mt-3 text-sm text-blue-600 hover:text-blue-800 font-medium">
+                                Download Sample CSV
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Data Preview -->
+                    <div>
+                        <h3 class="font-semibold text-gray-900 mb-3">Data Preview</h3>
+                        <div id="dataPreview" class="border border-gray-200 rounded-lg overflow-hidden">
+                            <div class="bg-gray-50 px-4 py-3 text-sm text-gray-600">
+                                No data uploaded yet
+                            </div>
+                        </div>
+                        <div id="dataStats" class="mt-3 text-sm text-gray-600 hidden">
+                            <span id="rowCount">0</span> rows loaded
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step 2: Template Design -->
+        <section id="step2" class="step-content hidden">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Design Certificate Template</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                    <!-- Template Options -->
+                    <div class="lg:col-span-1">
+                        <h3 class="font-semibold text-gray-900 mb-4">Template Options</h3>
+                        
+                        <!-- Upload Template -->
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Upload Background</label>
+                            <input type="file" id="templateFileInput" accept="image/*" class="hidden">
+                            <button id="uploadTemplateBtn" class="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                                Upload Image
+                            </button>
+                        </div>
+                        
+                        <!-- Text Tools -->
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Add Text Fields</label>
+                            <input type="text" id="textFieldInput" placeholder="Field name (e.g., Name)" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 mb-2">
+                            <button id="addTextBtn" class="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                                Add Text Field
+                            </button>
+                        </div>
+                        
+                        <!-- Font Settings -->
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Font Settings</label>
+                            <select id="fontFamily" class="w-full px-3 py-2 border border-gray-300 rounded-md mb-2">
+                                <option value="Arial">Arial</option>
+                                <option value="Times New Roman">Times New Roman</option>
+                                <option value="Georgia">Georgia</option>
+                                <option value="Verdana">Verdana</option>
+                            </select>
+                            <input type="number" id="fontSize" value="24" min="8" max="72" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                        </div>
+                        
+                        <!-- Color Picker -->
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Text Color</label>
+                            <input type="color" id="textColor" value="#000000" class="w-full h-10 border border-gray-300 rounded-md">
+                        </div>
+                    </div>
+                    
+                    <!-- Canvas Area -->
+                    <div class="lg:col-span-3">
+                        <div class="border-2 border-gray-300 rounded-lg overflow-hidden">
+                            <canvas id="certificateCanvas" width="800" height="600"></canvas>
+                        </div>
+                        <div class="mt-4 flex justify-between">
+                            <button id="clearCanvas" class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">
+                                Clear Canvas
+                            </button>
+                            <button id="saveTemplate" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">
+                                Save Template
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step 3: Field Mapping -->
+        <section id="step3" class="step-content hidden">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Map Data Fields to Template</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Available Data Fields -->
+                    <div>
+                        <h3 class="font-semibold text-gray-900 mb-4">Available Data Fields</h3>
+                        <div id="dataFieldsList" class="space-y-2">
+                            <!-- Data fields will be populated here -->
+                        </div>
+                    </div>
+                    
+                    <!-- Template Fields -->
+                    <div>
+                        <h3 class="font-semibold text-gray-900 mb-4">Template Fields</h3>
+                        <div id="templateFieldsList" class="space-y-2">
+                            <!-- Template fields will be populated here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-6 flex justify-end">
+                    <button id="proceedToGenerate" class="px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                        Proceed to Generation
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step 4: Generate & Export -->
+        <section id="step4" class="step-content hidden">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Generate & Export Certificates</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Generation Controls -->
+                    <div>
+                        <h3 class="font-semibold text-gray-900 mb-4">Generation Options</h3>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Export Format</label>
+                                <div class="space-y-2">
+                                    <label class="flex items-center">
+                                        <input type="radio" name="exportFormat" value="pdf" checked class="mr-2">
+                                        <span>PDF</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="radio" name="exportFormat" value="png" class="mr-2">
+                                        <span>PNG</span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Export Mode</label>
+                                <div class="space-y-2">
+                                    <label class="flex items-center">
+                                        <input type="radio" name="exportMode" value="single" checked class="mr-2">
+                                        <span>Single Files</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="radio" name="exportMode" value="zip" class="mr-2">
+                                        <span>ZIP Archive</span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <button id="generateBtn" class="w-full px-6 py-3 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                                Generate Certificates
+                            </button>
+                        </div>
+                        
+                        <!-- Progress -->
+                        <div id="generationProgress" class="mt-6 hidden">
+                            <div class="flex justify-between text-sm text-gray-600 mb-2">
+                                <span>Generating certificates...</span>
+                                <span id="progressText">0%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div id="progressBar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Preview Area -->
+                    <div>
+                        <h3 class="font-semibold text-gray-900 mb-4">Preview</h3>
+                        <div id="certificatePreview" class="border border-gray-200 rounded-lg p-4 min-h-[400px] flex items-center justify-center">
+                            <p class="text-gray-500">Preview will appear here</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Download Area -->
+                <div id="downloadArea" class="mt-6 hidden">
+                    <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                        <h3 class="font-semibold text-green-900 mb-2">Generation Complete!</h3>
+                        <p class="text-green-800 mb-4">Your certificates are ready for download.</p>
+                        <div class="flex space-x-4">
+                            <button id="downloadSingle" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                                Download Single
+                            </button>
+                            <button id="downloadAll" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">
+                                Download All
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Navigation Buttons -->
+    <div class="fixed bottom-8 right-8 flex space-x-4">
+        <button id="prevBtn" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 hidden">
+            Previous
+        </button>
+        <button id="nextBtn" class="px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+            Next
+        </button>
+    </div>
+
+    <!-- Scripts -->
+    <script src="app.js"></script>
+</body>
+</html>
